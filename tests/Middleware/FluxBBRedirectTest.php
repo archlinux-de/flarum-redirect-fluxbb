@@ -37,47 +37,43 @@ class FluxBBRedirectTest extends TestCase
 
     public function setUp(): void
     {
-        $urlGenerator = $this->createMock(UrlGenerator::class);
-        $postRepository = $this->createMock(PostRepository::class);
-        $tagRepository = $this->createMock(TagRepository::class);
-        $userRepository = $this->createMock(UserRepository::class);
-        $discussionRepository = $this->createMock(DiscussionRepository::class);
+        $urlGenerator = $this->createStub(UrlGenerator::class);
+        $postRepository = $this->createStub(PostRepository::class);
+        $tagRepository = $this->createStub(TagRepository::class);
+        $userRepository = $this->createStub(UserRepository::class);
+        $discussionRepository = $this->createStub(DiscussionRepository::class);
         $this->request = $this->createMock(ServerRequestInterface::class);
         $this->requestHandler = $this->createMock(RequestHandlerInterface::class);
+        $this->requestHandler->expects($this->never())->method('handle');
         $this->requestUri = $this->createMock(UriInterface::class);
         $this->routeCollectionUrlGenerator = $this->createMock(RouteCollectionUrlGenerator::class);
-        $slugManager = $this->createMock(SlugManager::class);
+        $slugManager = $this->createStub(SlugManager::class);
 
         $discussionRepository
-            ->expects($this->any())
             ->method('findOrFail')
             ->willReturn(
                 (new Discussion())->setRawAttributes(['id' => 123, 'slug' => 'foo'])
             );
 
         $postRepository
-            ->expects($this->any())
             ->method('findOrFail')
             ->willReturn(
                 (new CommentPost())->setRawAttributes(['discussion_id' => 123, 'number' => 789])
             );
 
         $tagRepository
-            ->expects($this->any())
             ->method('findOrFail')
             ->willReturn(
                 (new Tag())->setRawAttributes(['slug' => 'foo-tag'])
             );
 
         $userRepository
-            ->expects($this->any())
             ->method('findOrFail')
             ->willReturn(
                 (new User())->setRawAttributes(['username' => 'foo-username'])
             );
 
         $urlGenerator
-            ->expects($this->any())
             ->method('to')
             ->willReturn($this->routeCollectionUrlGenerator);
 
@@ -92,7 +88,6 @@ class FluxBBRedirectTest extends TestCase
             ->willReturn($this->requestUri);
 
         $slugManager
-            ->expects($this->any())
             ->method('forResource')
             ->willReturnMap([
                 [Discussion::class, new IdWithTransliteratedSlugDriver($discussionRepository)],
@@ -466,6 +461,7 @@ class FluxBBRedirectTest extends TestCase
 
     public function testSendNotFoundForFeeds(): void
     {
+        $this->routeCollectionUrlGenerator->expects($this->once())->method('route');
         $this->requestUri
             ->expects($this->atLeastOnce())
             ->method('getPath')
@@ -476,7 +472,9 @@ class FluxBBRedirectTest extends TestCase
 
     public function testIgnoreUnknownRequests(): void
     {
-        $response = $this->createMock(ResponseInterface::class);
+        $this->routeCollectionUrlGenerator->expects($this->never())->method('route');
+        $this->requestHandler = $this->createMock(RequestHandlerInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $this->requestHandler
             ->expects($this->once())
             ->method('handle')
